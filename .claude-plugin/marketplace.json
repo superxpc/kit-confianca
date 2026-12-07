@@ -1,0 +1,11 @@
+{
+  "name": "kit-confianca",
+  "owner": { "name": "superxpc" },
+  "plugins": [
+    {
+      "name": "kit-confianca",
+      "source": "./",
+      "description": "Skills em português para agentes de IA entregarem trabalho com prova."
+    }
+  ]
+}

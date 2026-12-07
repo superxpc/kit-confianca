@@ -1,0 +1,8 @@
+{
+  "name": "kit-confianca",
+  "version": "1.0.0",
+  "description": "Skills em português para agentes de IA entregarem trabalho com prova: verificação com evidência, mapa de funcionalidades, investigação de bugs, evals de skills e verificação de vídeos gerados.",
+  "author": { "name": "superxpc" },
+  "license": "MIT",
+  "keywords": ["skills", "verificacao", "evals", "agentes", "video", "portugues"]
+}
