@@ -31,7 +31,7 @@ Funciona para código **e para vídeos gerados por IA**.
 | Skill | O que faz |
 |---|---|
 | [`roteiro-de-cenas`](skills/roteiro-de-cenas/SKILL.md) | O "mapa" do vídeo: cada cena com tempo, o que deve aparecer e critério de aceite. |
-| [`verificar-video`](skills/verificar-video/SKILL.md) | Extrai quadros e metadados com ffmpeg e confere duração, 9:16, legenda, áudio, rosto e produto. Responde PASSOU/FALHOU/BLOQUEADO com prints. |
+| [`verificar-video`](skills/verificar-video/SKILL.md) | Extrai quadros e metadados com ffmpeg e confere duração, 9:16, legenda, áudio, rosto e produto, e detecta bips do ElevenLabs na narração. Responde PASSOU/FALHOU/BLOQUEADO com prints. |
 
 As skills `promover-correcao` e `avaliar-skill` também cobrem vídeo (por exemplo, "mãos deformadas duas vezes" vira regra fixa no prompt).
 
