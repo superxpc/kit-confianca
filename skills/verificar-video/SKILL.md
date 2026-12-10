@@ -9,7 +9,7 @@ description: Use antes de dizer que um vídeo gerado ou editado está pronto. Ex
 
 ## Ferramentas
 
-`ffprobe` e `ffmpeg`. Se não estiverem instalados, o veredito é BLOQUEADO, com o comando de instalação.
+`ffprobe`, `ffmpeg` e, para o detector de bips, `python3` com `numpy`. Se não estiverem instalados, o veredito é BLOQUEADO, com o comando de instalação.
 
 ## Procedimento
 
@@ -28,7 +28,22 @@ description: Use antes de dizer que um vídeo gerado ou editado está pronto. Ex
    ```
 
    Alvo comum para redes sociais: cerca de -14 LUFS integrado e pico abaixo de -1 dBTP. Procure também silêncio onde deveria ter fala (`silencedetect`).
-4. **Quadros:** extraia um quadro por cena (pelo tempo do roteiro) e uma folha de contato.
+4. **Bips da narração (ElevenLabs):** a voz gerada no ElevenLabs às vezes sai com um bip curto (~0,06 a 0,2 s, ~670 Hz) no meio da fala. Rode o detector no vídeo final (ele extrai o áudio do mp4 sozinho) e, se tiver, também no áudio da narração antes da mixagem:
+
+   ```bash
+   python3 skills/verificar-video/scripts/detectar-bips.py video.mp4 [narracao.wav ...]
+   ```
+
+   Saída `LIMPO` (código 0) ou `BIP` (código 1) com o tempo de cada bip e o trecho a refazer. Código 2 = não deu para ler o áudio (BLOQUEADO).
+
+   **Se achar bip, o veredito é FALHOU.** Conserto obrigatório, só no ponto da falha:
+   1. Ache a frase/cena da narração que contém o tempo do bip (pelo roteiro ou pelos tempos de cada trecho do TTS).
+   2. Gere de novo no ElevenLabs só aquela frase/cena, com a mesma voz e as mesmas configurações. Não refaça a narração inteira.
+   3. Rode o detector no trecho novo antes de usar; se ainda tiver bip, gere de novo.
+   4. Troque o trecho na narração com fade curto (10-20 ms) nas duas emendas, corte o estalo do fim do TTS e ouça as junções.
+   5. Remonte o vídeo e rode o detector de novo no mp4 final. Repita até sair `LIMPO`.
+
+5. **Quadros:** extraia um quadro por cena (pelo tempo do roteiro) e uma folha de contato.
 
    ```bash
    mkdir -p verificacao
@@ -36,15 +51,15 @@ description: Use antes de dizer que um vídeo gerado ou editado está pronto. Ex
    ffmpeg -i video.mp4 -vf "fps=1,scale=270:-1,tile=6x4" -frames:v 1 verificacao/contato.png
    ```
 
-5. **Olhe cada quadro** e confira contra o roteiro:
+6. **Olhe cada quadro** e confira contra o roteiro:
    - o que deveria aparecer aparece (pessoa, produto, texto, logo);
    - rosto consistente entre cenas, sem deformação;
    - mãos e dedos normais;
    - produto com forma, cor e rótulo corretos;
    - texto e legenda legíveis, sem erro de ortografia, dentro da área segura (sem ficar atrás dos botões da rede social, nas bordas de cima e de baixo);
    - nada estranho no fundo (objetos derretendo, texto sem sentido).
-6. **Legenda sincronizada:** em 2 ou 3 pontos, compare o tempo da fala com o tempo da legenda (arquivo .srt ou quadros). Atraso perceptível (mais de uns 0,3 s) é falha.
-7. **Dê o veredito.**
+7. **Legenda sincronizada:** em 2 ou 3 pontos, compare o tempo da fala com o tempo da legenda (arquivo .srt ou quadros). Atraso perceptível (mais de uns 0,3 s) é falha.
+8. **Dê o veredito.**
 
 ## Formato do veredito
 
@@ -52,6 +67,7 @@ description: Use antes de dizer que um vídeo gerado ou editado está pronto. Ex
 VEREDITO: PASSOU | FALHOU | BLOQUEADO
 Arquivo: <nome>
 Técnico: duração 00:00:32 (alvo 30-35) OK | 1080x1920 OK | 30 fps OK | áudio -14,2 LUFS OK
+Bips ElevenLabs: LIMPO | BIP em 0:17.75 e 0:42.78 (trechos refeitos: cena 3, cena 7)
 Cenas:
   1 (0-3 s) gancho com rosto - OK - verificacao/cena01.png
   2 (3-8 s) produto na mão - FALHOU: dedos deformados - verificacao/cena02.png
@@ -62,5 +78,6 @@ Não verificado: <o que ficou de fora>
 ## Regras
 
 - Nunca declare PASSOU sem ter olhado os quadros.
+- Nunca declare PASSOU com o detector de bips apontando `BIP` no vídeo final. Bip se conserta refazendo só aquele trecho da narração, nunca com corte seco ou abaixando o volume.
 - Toda falha aponta o quadro que a mostra.
 - Falha que aparece pela segunda vez vai para a skill `promover-correcao` (vira regra fixa no prompt ou item do checklist).
