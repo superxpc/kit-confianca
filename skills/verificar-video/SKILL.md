@@ -49,7 +49,7 @@ description: Use antes de dizer que um vídeo gerado ou editado está pronto. Ex
    python3 skills/verificar-video/scripts/detectar-frases-repetidas.py --recortes verificacao/repeticoes video.mp4 [vertical.mp4 ...]
    ```
 
-   Funciona sem internet e sem transcrição: compara cada pedaço de 1,2 s de fala com os 25 s seguintes e aceita a 2a vez dita em outro ritmo. Saída `LIMPO`, `VERIFICAR` (aviso, código 0) ou `REPETIDA` (código 1), com o tempo da 1a e da 2a vez.
+   Funciona sem internet e sem transcrição: compara cada pedaço de 1,6 s de fala com os 25 s seguintes e aceita a 2a vez dita em outro ritmo (outra geração do TTS). Testado num caso real: frase duplicada na emenda de um trecho regerado, achada em 0:35.6-0:38.4 = 0:38.6-0:41.1. Saída `LIMPO`, `VERIFICAR` (aviso, código 0) ou `REPETIDA` (código 1), com o tempo da 1a e da 2a vez.
 
    - **`REPETIDA` = veredito FALHOU.** Ache no roteiro a frase daquele tempo, tire a 2a ocorrência (ou regere o trecho no ElevenLabs) com fade curto (10-20 ms) nas emendas, remonte e rode de novo até sair `LIMPO`.
    - **`VERIFICAR`:** confira no roteiro se a repetição é de propósito (bordão, "os que... os que..."). Se não for, trate como `REPETIDA`.

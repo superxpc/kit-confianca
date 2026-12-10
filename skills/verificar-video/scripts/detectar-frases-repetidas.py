@@ -7,15 +7,18 @@ que já estava no trecho vizinho, quando um trecho entra duas vezes na montagem,
 o TTS repete uma frase sozinho.
 
 Como funciona (sem internet e sem transcrição): o áudio vira uma sequência de impressões
-da voz (MFCC, 50 por segundo). Cada janela de 1,2 s de fala é procurada nos 25 s seguintes
-com DTW de subsequência, que aceita a 2a vez dita um pouco mais rápida ou lenta (outra
-geração do TTS). A mesma frase dá custo perto de 0; frases diferentes ficam acima de ~0,25.
-No fim, só conta se os dois lados soarem como fala (sílabas), para não pegar música em loop.
+da voz (MFCC c1-c12, 50 por segundo). Cada janela de 1,6 s de fala é procurada nos 25 s
+seguintes com DTW de subsequência, que aceita a 2a vez dita em outro ritmo (outra geração
+do TTS). Cópia exata dá custo ~0; a mesma frase em outra geração do ElevenLabs deu 0,245
+(EP 015); frases diferentes na voz Brian ficaram acima de 0,34 em 20 min de narração.
+REPETIDA = custo < 0,29 com a 2a vez colada na 1a (até 1,5 s depois), ou custo < 0,15 em
+qualquer ponto. O resto abaixo de 0,33 vira VERIFICAR. Só conta se os dois lados soarem
+como fala (sílabas), para não pegar música em loop.
 
 Uso:
     python3 detectar-frases-repetidas.py video-final.mp4 [narracao.wav ...]
     python3 detectar-frases-repetidas.py --recortes verificacao/repeticoes video-final.mp4
-Opções: --limiar (0.18) reprova; até --aviso (0.25) só avisa; --janela (1.2 s);
+Opções: --limiar (0.29) reprova se colada; até --aviso (0.33) só avisa; --janela (1.6 s);
 --max-atraso (25 s); --recortes PASTA salva um .wav de cada suspeita para ouvir.
 
 Saída: LIMPO, VERIFICAR (aviso) ou REPETIDA por arquivo, com o tempo da 1a e da 2a vez.
@@ -59,9 +62,9 @@ def mel_fb(n_mel=40, fmin=100, fmax=4500):
 def features(a):
     n = 1 + (len(a) - WIN) // HOP
     fb, k = mel_fb(), np.arange(40)
-    dct = np.cos(np.pi / 40 * (k[None, :] + 0.5) * np.arange(1, 20)[:, None]).astype("float32")
+    dct = np.cos(np.pi / 40 * (k[None, :] + 0.5) * np.arange(1, 13)[:, None]).astype("float32")
     jan = np.hanning(WIN).astype("float32")
-    c = np.empty((n, 19), dtype="float32"); en = np.empty(n, dtype="float32")
+    c = np.empty((n, 12), dtype="float32"); en = np.empty(n, dtype="float32")
     lo, hi = int(300 / SR * WIN), int(3400 / SR * WIN)
     for s in range(0, n, 20000):  # em blocos para não estourar memória em vídeo longo
         e = min(n, s + 20000)
@@ -135,9 +138,9 @@ def mmss(t):
 def main():
     ap = argparse.ArgumentParser(description="Detecta frase repetida na narração (áudio ou vídeo).")
     ap.add_argument("arquivos", nargs="+", help="vídeo final (mp4) ou áudio da narração")
-    ap.add_argument("--limiar", type=float, default=0.18, help="custo abaixo disso = REPETIDA (padrão 0.18)")
-    ap.add_argument("--aviso", type=float, default=0.25, help="custo abaixo disso = VERIFICAR (padrão 0.25)")
-    ap.add_argument("--janela", type=float, default=1.2)
+    ap.add_argument("--limiar", type=float, default=0.29, help="custo abaixo disso = REPETIDA (padrão 0.29)")
+    ap.add_argument("--aviso", type=float, default=0.33, help="custo abaixo disso = VERIFICAR (padrão 0.33)")
+    ap.add_argument("--janela", type=float, default=1.6)
     ap.add_argument("--max-atraso", type=float, default=25.0)
     ap.add_argument("--recortes", help="pasta para salvar o áudio de cada suspeita")
     a = ap.parse_args()
@@ -148,12 +151,13 @@ def main():
         except (RuntimeError, FileNotFoundError) as e:
             print(f"ERRO       {p}  {e}"); codigo = max(codigo, 2); continue
         ev = procurar(audio, a.janela, a.max_atraso, a.aviso)
-        rep = [e for e in ev if e[4] < a.limiar]
+        grave = lambda e: e[4] < 0.15 or (e[4] < a.limiar and e[2] - e[1] < 1.5)
+        rep = [e for e in ev if grave(e)]
         status = "REPETIDA" if rep else ("VERIFICAR" if ev else "LIMPO")
         if rep: codigo = max(codigo, 1)
         print(f"{status:<10} {p}" + (f"  ({len(ev)} suspeita(s))" if ev else ""))
         for i, (t0, t1, u0, u1, custo, n) in enumerate(ev, 1):
-            tipo = "REPETIDA " if custo < a.limiar else "verificar"
+            tipo = "REPETIDA " if grave((t0, t1, u0, u1, custo, n)) else "verificar"
             print(f"           {tipo} {mmss(t0)}-{mmss(t1)} se repete em {mmss(u0)}-{mmss(u1)}  (custo {custo:.3f})")
             if a.recortes:
                 os.makedirs(a.recortes, exist_ok=True)
